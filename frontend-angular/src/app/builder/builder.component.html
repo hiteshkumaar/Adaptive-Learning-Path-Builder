@@ -1,0 +1,221 @@
+<div class="page">
+  <header class="topbar">
+    <div class="title">
+      <div class="h1">Adaptive Learning Path Builder</div>
+      <div class="sub">Create conditional quiz flows with adaptive sections</div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn primary pillbtn">Builder</button>
+      <button class="btn ghost pillbtn">
+        <span class="icon">👁</span>
+        Preview
+      </button>
+      <button class="btn ghost pillbtn" (click)="saveDraft()">
+        <span class="icon">💾</span>
+        Save Draft
+      </button>
+      <button class="btn primary pillbtn">
+        <span class="icon">▶</span>
+        Publish
+      </button>
+    </div>
+  </header>
+
+  <div class="content">
+    <aside class="sidebar">
+      <div class="panel-header">
+        <div class="ph-title">Add Components</div>
+        <div class="ph-sub">Drag or click to add to canvas</div>
+      </div>
+
+      <div class="component-list" *ngIf="available as av; else loadingSidebar">
+        <div
+          class="component-card"
+          *ngFor="let c of av.items"
+          draggable="true"
+          (dragstart)="onDragStart($event, c)"
+        >
+          <div class="badge" [class.badge-assess]="c.type==='assessment'" [class.badge-unit]="c.type==='unit'">
+            <span *ngIf="c.type==='assessment'">A</span>
+            <span *ngIf="c.type==='unit'">U</span>
+          </div>
+          <div class="cc-body">
+            <div class="cc-title">{{ c.title }}</div>
+            <div class="cc-sub">{{ c.shortDescription }}</div>
+          </div>
+        </div>
+      </div>
+      <ng-template #loadingSidebar>
+        <div class="loading">Loading components…</div>
+      </ng-template>
+
+      <div class="helpbox">
+        <div class="help-title">How it works:</div>
+        <ul>
+          <li>Add <b>Sections</b> as modules learners will take.</li>
+          <li>Use conditions to route learners based on performance.</li>
+          <li>Save drafts and continue later.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="canvas-wrap">
+      <div class="canvas-toolbar">
+        <button class="btn icon" title="Zoom out" (click)="zoomOut()">−</button>
+        <div class="pill">{{ (zoom*100) | number:'1.0-0' }}%</div>
+        <button class="btn icon" title="Zoom in" (click)="zoomIn()">+</button>
+      </div>
+
+      <div
+        #canvasEl
+        class="canvas"
+        (pointerdown)="canvasPointerDown($event)"
+        (dragover)="onCanvasDragOver($event)"
+        (drop)="onCanvasDrop($event)"
+      >
+        <div class="canvas-inner" [style.transform]="'scale(' + zoom + ')'">
+          <svg class="edges" [attr.width]="1200" [attr.height]="800">
+            <ng-container *ngFor="let e of edges">
+              <path
+                class="edge-hit"
+                [attr.d]="edgePath(e)"
+                fill="none"
+                stroke="transparent"
+                stroke-width="14"
+                (click)="selectEdge(e.id)"
+              />
+              <path
+                [attr.d]="edgePath(e)"
+                fill="none"
+                stroke-width="3"
+                [attr.class]="edgeStrokeClass(e)"
+              />
+              <text *ngIf="e.label" class="edge-label">
+                <textPath [attr.href]="'#'+e.id"></textPath>
+              </text>
+            </ng-container>
+          </svg>
+
+          <div
+            *ngFor="let n of nodes"
+            [attr.data-id]="n.id"
+            [ngClass]="nodeClass(n)"
+            [style.left.px]="n.position.x"
+            [style.top.px]="n.position.y"
+            (click)="selectNode(n.id)"
+            (pointerdown)="beginDragNode($event, n)"
+          >
+            <div class="node-left">
+              <div class="node-icon" aria-hidden="true"></div>
+            </div>
+            <div class="node-body">
+              <div class="node-title">{{ n.label }}</div>
+              <div class="node-sub" *ngIf="n.config?.approximateDurationMinutes as d">
+                {{ d }} minutes
+              </div>
+            </div>
+            <div class="node-chip" *ngIf="n.type==='assessment'">Assessment</div>
+            <div class="node-chip purple" *ngIf="n.type==='start'">Start</div>
+            <div class="node-chip gray" *ngIf="n.type==='end'">End</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="properties">
+      <div class="prop-header">
+        <div>
+          <div class="ph-title">Properties</div>
+          <div class="ph-sub" *ngIf="selectedNode">Section</div>
+          <div class="ph-sub" *ngIf="selectedEdge">Connection</div>
+          <div class="ph-sub" *ngIf="selection.kind==='none'">Select a node or edge</div>
+        </div>
+        <button class="btn icon danger" title="Delete (not wired)">🗑</button>
+      </div>
+
+      <div class="prop-body" *ngIf="selectedNode as node">
+        <div class="field">
+          <label>Label</label>
+          <input [(ngModel)]="node.label" />
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea [(ngModel)]="node.description" placeholder="Enter description"></textarea>
+        </div>
+
+        <div class="split">
+          <div class="field">
+            <label>Duration (min)</label>
+            <input type="number" [(ngModel)]="node.config!.approximateDurationMinutes" />
+          </div>
+          <div class="field">
+            <label>Type</label>
+            <select [(ngModel)]="node.type">
+              <option value="unit">Unit</option>
+              <option value="assessment">Assessment</option>
+              <option value="start">Start</option>
+              <option value="end">End</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">Assignment Conditions</div>
+        <div class="muted">Define when this section should be shown (UI only).</div>
+        <div class="cond-box">
+          <div class="cond-row">
+            <div class="cond-pill">Condition 1</div>
+            <button class="btn icon small">×</button>
+          </div>
+          <div class="field">
+            <label>Source Section</label>
+            <select>
+              <option *ngFor="let n of nodes" [value]="n.id">{{ n.label }}</option>
+            </select>
+          </div>
+          <div class="split">
+            <div class="field">
+              <label>Operator</label>
+              <select>
+                <option>Less than (&lt;)</option>
+                <option>Greater than or equal (≥)</option>
+                <option>Between</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Threshold</label>
+              <input type="number" value="50" />
+            </div>
+          </div>
+          <div class="hint">Show if score &lt; 50%</div>
+        </div>
+      </div>
+
+      <div class="prop-body" *ngIf="selectedEdge as edge">
+        <div class="field">
+          <label>Label</label>
+          <input [(ngModel)]="edge.label" placeholder="(optional)" />
+        </div>
+        <div class="field">
+          <label>Rule operator</label>
+          <select [(ngModel)]="edge.conditions.operator">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+          </select>
+        </div>
+
+        <div class="section-title">Rules</div>
+        <div class="rule" *ngFor="let r of edge.conditions.rules">
+          <div class="rule-head">
+            <div class="rule-id">{{ r.metric }}</div>
+            <div class="pill">{{ r.operator }}</div>
+          </div>
+          <div class="rule-body" *ngIf="r.operator !== 'between'">Value: {{ r.value }}</div>
+          <div class="rule-body" *ngIf="r.operator === 'between'">Range: {{ r.range?.min }} - {{ r.range?.max }}</div>
+        </div>
+        <div class="muted">Rule editing UI can be added next (schema already supported).</div>
+      </div>
+    </aside>
+  </div>
+</div>
+

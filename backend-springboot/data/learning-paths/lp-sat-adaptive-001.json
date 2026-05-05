@@ -1,0 +1,159 @@
+{
+  "id" : "lp-sat-adaptive-001",
+  "name" : "SAT Adaptive Path",
+  "description" : "Routes learners based on math and reading performance.",
+  "status" : "draft",
+  "version" : 1,
+  "canvas" : {
+    "zoom" : 0.7,
+    "offsetX" : 0.0,
+    "offsetY" : 0.0
+  },
+  "nodes" : [ {
+    "id" : "node-start",
+    "componentId" : "system-start",
+    "type" : "start",
+    "label" : "Start Assessment",
+    "position" : {
+      "x" : 423.80955287388394,
+      "y" : 57.46030535016742
+    },
+    "config" : { }
+  }, {
+    "id" : "node-math-1",
+    "componentId" : "cmp-assess-math-1",
+    "type" : "assessment",
+    "label" : "Math Module 1",
+    "position" : {
+      "x" : 420.0,
+      "y" : 170.0
+    },
+    "config" : {
+      "approximateDurationMinutes" : 35,
+      "assessment" : {
+        "maxScore" : 100,
+        "passingScore" : 50
+      }
+    }
+  }, {
+    "id" : "node-math-2-easy",
+    "componentId" : "cmp-unit-math-2-easy",
+    "type" : "unit",
+    "label" : "Math Module 2 - Easy",
+    "position" : {
+      "x" : 270.0,
+      "y" : 360.0
+    },
+    "config" : {
+      "approximateDurationMinutes" : 35
+    }
+  }, {
+    "id" : "node-math-2-advanced",
+    "componentId" : "cmp-unit-math-2-advanced",
+    "type" : "unit",
+    "label" : "Math Module 2 - Advanced",
+    "position" : {
+      "x" : 570.0,
+      "y" : 360.0
+    },
+    "config" : {
+      "approximateDurationMinutes" : 35
+    }
+  }, {
+    "id" : "node-end",
+    "componentId" : "system-end",
+    "type" : "end",
+    "label" : "Complete Assessment",
+    "position" : {
+      "x" : 420.0,
+      "y" : 560.0
+    }
+  }, {
+    "id" : "node-c629e96a-cef1-4a02-8ac2-810d5e1796bb",
+    "componentId" : "cmp-assess-math-1",
+    "type" : "assessment",
+    "label" : "Math Module 1 Assessment",
+    "position" : {
+      "x" : 871.1111886160714,
+      "y" : 81.2698473249163
+    },
+    "config" : {
+      "approximateDurationMinutes" : 35
+    }
+  } ],
+  "edges" : [ {
+    "id" : "edge-start-math1",
+    "sourceNodeId" : "node-start",
+    "targetNodeId" : "node-math-1",
+    "label" : "",
+    "priority" : 1,
+    "isDefault" : true,
+    "conditions" : {
+      "operator" : "AND",
+      "rules" : [ ]
+    }
+  }, {
+    "id" : "edge-math1-easy",
+    "sourceNodeId" : "node-math-1",
+    "targetNodeId" : "node-math-2-easy",
+    "label" : "If score < 50%",
+    "priority" : 1,
+    "isDefault" : false,
+    "conditions" : {
+      "operator" : "AND",
+      "rules" : [ {
+        "id" : "rule-math1-low",
+        "sourceType" : "assessment",
+        "sourceNodeId" : "node-math-1",
+        "metric" : "score_range",
+        "operator" : "between",
+        "range" : {
+          "min" : 0.0,
+          "max" : 49.0,
+          "minInclusive" : true,
+          "maxInclusive" : true
+        }
+      } ]
+    }
+  }, {
+    "id" : "edge-math1-advanced",
+    "sourceNodeId" : "node-math-1",
+    "targetNodeId" : "node-math-2-advanced",
+    "label" : "If score ≥ 50%",
+    "priority" : 2,
+    "isDefault" : false,
+    "conditions" : {
+      "operator" : "AND",
+      "rules" : [ {
+        "id" : "rule-math1-pass",
+        "sourceType" : "assessment",
+        "sourceNodeId" : "node-math-1",
+        "metric" : "passed",
+        "operator" : "eq",
+        "value" : true
+      } ]
+    }
+  }, {
+    "id" : "edge-easy-end",
+    "sourceNodeId" : "node-math-2-easy",
+    "targetNodeId" : "node-end",
+    "label" : "",
+    "priority" : 1,
+    "isDefault" : true,
+    "conditions" : {
+      "operator" : "AND",
+      "rules" : [ ]
+    }
+  }, {
+    "id" : "edge-adv-end",
+    "sourceNodeId" : "node-math-2-advanced",
+    "targetNodeId" : "node-end",
+    "label" : "",
+    "priority" : 1,
+    "isDefault" : true,
+    "conditions" : {
+      "operator" : "AND",
+      "rules" : [ ]
+    }
+  } ]
+}
